@@ -24,5 +24,17 @@ if ! grep -q "^version: $VERSION$" dist/latest-mac.yml; then
   echo "dist/latest-mac.yml is missing or not for $VERSION; running apps would not see this update." >&2
   exit 1
 fi
-gh release create "v$VERSION" --repo qtr-ai/qtr-mac --title "$VERSION" --notes "QTR for Mac $VERSION" \
-  dist/*.dmg dist/*.zip dist/*.blockmap dist/latest-mac.yml
+# The Windows installer (x64, unsigned: SmartScreen warns on first run) and its own update feed, latest.yml.
+npx electron-builder --win --x64 --publish never
+if ! grep -q "^version: $VERSION$" dist/latest.yml; then
+  echo "dist/latest.yml is missing or not for $VERSION; running Windows apps would not see this update." >&2
+  exit 1
+fi
+# The Linux AppImage (self-updating, through latest-linux.yml) and .deb (x64, unsigned).
+npx electron-builder --linux --x64 --publish never
+if ! grep -q "^version: $VERSION$" dist/latest-linux.yml; then
+  echo "dist/latest-linux.yml is missing or not for $VERSION; running Linux apps would not see this update." >&2
+  exit 1
+fi
+gh release create "v$VERSION" --repo qtr-ai/qtr-mac --title "$VERSION" --notes "QTR $VERSION" \
+  dist/*.dmg dist/*.zip dist/*.exe dist/*.AppImage dist/*.deb dist/*.blockmap dist/latest-mac.yml dist/latest.yml dist/latest-linux.yml

@@ -2,13 +2,17 @@
   "name": "qtr-mac",
   "productName": "QTR",
   "version": "0.3.0",
-  "description": "QTR, a desk for a beautiful quarter, as a Mac app",
+  "description": "QTR, a desk for a beautiful quarter, as a desktop app",
+  "homepage": "https://qtr.ai",
+  "desktopName": "qtr.desktop",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
     "start:dev": "QTR_FLAVOR=dev electron .",
     "dist": "electron-builder --mac --arm64 -c.mac.identity=null -c.mac.notarize=false --publish never",
+    "dist:win": "electron-builder --win --x64 --publish never",
+    "dist:linux": "electron-builder --linux --x64 --publish never",
     "dist:dev": "electron-builder --config electron-builder.dev.js --mac --arm64 --publish never",
     "release": "scripts/release.sh",
     "test": "node --test"
@@ -28,8 +32,49 @@
       "tray.js",
       "build/trayTemplate.png",
       "build/trayTemplate@2x.png",
+      "build/icon.png",
       "package.json"
     ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "QTR-${version}-win-x64.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Office",
+      "icon": "build/icon.png",
+      "executableName": "qtr",
+      "syncDesktopName": true,
+      "synopsis": "A desk for a beautiful quarter",
+      "maintainer": "QTR <support@qtr.ai>",
+      "artifactName": "QTR-${version}-linux-x64.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    },
     "mac": {
       "category": "public.app-category.productivity",
       "target": [

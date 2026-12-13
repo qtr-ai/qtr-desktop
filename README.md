@@ -15,6 +15,14 @@ Meeting notes: on macOS 14.2 or later the app hears the call itself. `window.qtr
 
 The menu bar shows the QTR mark with the next item ("Standup • in 1 hr"), and its menu lists today's events, tasks and routines, Start Notetaker, Open QTR, Hide next item and Quit. The desk sends the list with `window.qtrDesktop.tray.setAgenda({ items, notetaker })`; a menu click comes back to the page as a `qtr:tray-action` event. `node scripts/make-tray-icon.js` redraws `build/trayTemplate.png` and its @2x. When an event with a join link starts (items marked `joinable`) and the QTR window isn't in front, a notification asks "Launch sync is starting. Record it with QTR?"; Record opens the Meeting notes card on that event and starts recording. It asks once per event, and not while a meeting is recording.
 
+## Linux
+
+`npm run dist:linux` builds an x64 AppImage (updates itself through `latest-linux.yml`) and a `.deb` (`dist/QTR-<version>-linux-x64.*`), on a Mac or on Linux. Unsigned. The window and tray are as on Windows. Meeting notes hear only the microphone: system-audio loopback (`window.qtrDesktop.systemAudio`) is Mac 14.2+ and Windows only. Not yet run on a real Linux machine.
+
+## Windows
+
+`npm run dist:win` builds an unsigned x64 installer, `dist/QTR-<version>-win-x64.exe`, on a Mac or on Windows (electron-builder fetches NSIS; no Wine). It installs per user, updates through `latest.yml` on the same GitHub release (`npm run release` builds and attaches both), and has no code-signing certificate yet, so SmartScreen warns on first run. The window keeps Windows' own title bar (`window.qtrDesktop.titleBar` is `"native"`, so the web app adds no inset); the tray shows `build/icon.png`; meeting notes hear the call through loopback audio with no picker. Closing the window quits the app. Not yet run on a real Windows machine.
+
 ## QTR Dev
 
 QTR Dev is a second app for trying unreleased web builds. It sits beside QTR: its own bundle ID (`ai.qtr.desktop.dev`), Dock name and icon (the mark with a DEV tag), its own data folder (`~/Library/Application Support/QTR Dev`), so it keeps a separate sign-in and both can run at once. It never auto-updates the app itself (rebuild it when the Mac code changes), but it still shows the web update alert and App menu → Check for Updates… checks the web build.
