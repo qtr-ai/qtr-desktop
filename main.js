@@ -98,8 +98,8 @@ const createWindow = () => {
     minHeight: 600,
     title: APP_NAME,
     backgroundColor: "#2b2c22",
-    titleBarStyle: "hiddenInset",
-    trafficLightPosition: { x: 18, y: 16 },
+    // The inset title bar and traffic lights are the Mac's; Windows keeps its own title bar and buttons.
+    ...(process.platform === "darwin" ? { titleBarStyle: "hiddenInset", trafficLightPosition: { x: 18, y: 16 } } : {}),
     show: false,
     webPreferences: {
       contextIsolation: true,
@@ -230,12 +230,7 @@ const buildMenu = () => {
         { role: "about" },
         { label: "Check for Updates…", click: () => checkForUpdatesNow() },
         { label: "What's New…", click: () => shell.openExternal(RELEASE_NOTES_URL) },
-        { type: "separator" },
-        { role: "services" },
-        { type: "separator" },
-        { role: "hide" },
-        { role: "hideOthers" },
-        { role: "unhide" },
+        ...(process.platform === "darwin" ? [{ type: "separator" }, { role: "services" }, { type: "separator" }, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }] : []),
         { type: "separator" },
         { role: "quit" },
       ],
@@ -258,8 +253,8 @@ const buildMenu = () => {
     {
       label: "Go",
       submenu: [
-        { label: "Back", accelerator: "Cmd+[", click: () => mainWindow?.webContents.navigationHistory.goBack() },
-        { label: "Forward", accelerator: "Cmd+]", click: () => mainWindow?.webContents.navigationHistory.goForward() },
+        { label: "Back", accelerator: "CmdOrCtrl+[", click: () => mainWindow?.webContents.navigationHistory.goBack() },
+        { label: "Forward", accelerator: "CmdOrCtrl+]", click: () => mainWindow?.webContents.navigationHistory.goForward() },
         { type: "separator" },
         { label: "Open in Browser", click: () => mainWindow && shell.openExternal(mainWindow.webContents.getURL()) },
       ],
