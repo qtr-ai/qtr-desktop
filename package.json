@@ -1,5 +1,5 @@
 {
-  "name": "qtr-mac",
+  "name": "qtr-desktop",
   "productName": "QTR",
   "version": "0.4.0",
   "description": "QTR, a desk for a beautiful quarter, as a desktop app",
@@ -69,6 +69,9 @@
       "synopsis": "A desk for a beautiful quarter",
       "maintainer": "QTR <support@qtr.ai>",
       "artifactName": "QTR-${version}-linux-x64.${ext}"
+    },
+    "deb": {
+      "packageName": "qtr"
     },
     "nsis": {
       "oneClick": true,
