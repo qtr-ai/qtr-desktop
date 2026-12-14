@@ -10,5 +10,5 @@ test("the build names everything QTR, and the repo's name only addresses the upd
   assert.strictEqual(build.linux.executableName, "qtr");
   for (const file of [build.win.artifactName, build.linux.artifactName]) assert.match(file, /^QTR-/);
   assert.doesNotMatch(JSON.stringify(build), /qtr-(mac|desktop)/i);
-  assert.strictEqual(publish[0].repo, "qtr-mac"); // shortcut: the repo's old name until it is renamed to qtr-desktop, after a release that points at the new one
+  assert.strictEqual(publish[0].repo, "qtr-desktop");
 });

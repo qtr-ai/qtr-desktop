@@ -118,7 +118,7 @@
       {
         "provider": "github",
         "owner": "qtr-ai",
-        "repo": "qtr-mac",
+        "repo": "qtr-desktop",
         "releaseType": "release"
       }
     ]
