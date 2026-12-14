@@ -5,8 +5,10 @@ const systemAudio = process.argv.find(arg => arg.startsWith("--qtr-system-audio=
 // The web app (app.qtr.ai) looks for window.qtrDesktop and, when it's there, signs in through the default browser.
 contextBridge.exposeInMainWorld("qtrDesktop", {
   isDesktop: true,
-  // The web app leaves room for the traffic lights only when this is "inset" (the Mac window).
-  titleBar: process.platform === "darwin" ? "inset" : "native",
+  // "inset" is what puts the web app's toolbar in the strip along the top (the Mac layout, with room for the traffic
+  // lights at its left). Windows and Linux report it too, so the desk looks the same on every system; their window
+  // keeps its own title bar above it.
+  titleBar: "inset",
   isFullScreen: () => ipcRenderer.invoke("qtr:is-full-screen"),
   onFullScreenChange: cb => {
     const listener = (_event, full) => cb(full);

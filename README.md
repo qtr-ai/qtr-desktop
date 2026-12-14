@@ -21,7 +21,7 @@ The menu bar shows the QTR mark with the next item ("Standup • in 1 hr"), and 
 
 ## Windows
 
-`npm run dist:win` builds an unsigned x64 installer, `dist/QTR-<version>-win-x64.exe`, on a Mac or on Windows (electron-builder fetches NSIS; no Wine). It installs per user, updates through `latest.yml` on the same GitHub release (`npm run release` builds and attaches both), and has no code-signing certificate yet, so SmartScreen warns on first run. The window keeps Windows' own title bar (`window.qtrDesktop.titleBar` is `"native"`, so the web app adds no inset); the tray shows `build/icon.png`; meeting notes hear the call through loopback audio with no picker. Closing the window quits the app. Not yet run on a real Windows machine.
+`npm run dist:win` builds an unsigned x64 installer, `dist/QTR-<version>-win-x64.exe`, on a Mac or on Windows (electron-builder fetches NSIS; no Wine). It installs per user, updates through `latest.yml` on the same GitHub release (`npm run release` builds and attaches both), and has no code-signing certificate yet, so SmartScreen warns on first run. The window keeps Windows' own title bar, with the menu hidden until Alt is pressed; `window.qtrDesktop.titleBar` is `"inset"` there too, so the web app lays the desk out as on the Mac (its toolbar in the strip along the top); the tray shows `build/icon.png`; meeting notes hear the call through loopback audio with no picker. Closing the window quits the app. Not yet run on a real Windows machine.
 
 ## QTR Dev
 
@@ -43,7 +43,7 @@ Reload asks the page to reload, and the page waits for any unsaved note or desk 
 seeing `window.qtrDesktop.updateAlertsNative`; the bridge is `webUpdateReady`, `reportPromptQuiet`, `onReloadRequested`,
 `onCheckWebUpdate` and `webCheckResult`. The old `onUpdateReady` and `restartToUpdate` are gone, so no page draws its own slip here.
 
-Changes to the Mac app itself ship through auto-update (electron-updater, GitHub Releases on `qtr-ai/qtr-mac`):
+Changes to the Mac app itself ship through auto-update (electron-updater, GitHub Releases on `qtr-ai/qtr-desktop`):
 the app checks at launch and every 4 hours, downloads quietly, then shows the same kind of alert, "A new version of QTR is ready"
 with Restart to update / Later / What's New. It also installs on quit. Both kinds share one prompt, so only one alert shows at a time
 (`promptState.js`, covered by `npm test`).
@@ -60,6 +60,6 @@ To release:
 1. Bump `version` in package.json.
 2. `npm run release` — reads the App Store Connect key from `~/.secrets` (override with `QTR_ASC_KEY_JSON` / `QTR_ASC_P8`), builds arm64 + x64, signs with the Developer ID Application certificate in the keychain, notarizes, builds the Windows and Linux packages, and
    makes a **draft** release with them and the feeds (`latest-mac.yml`, `latest.yml`, `latest-linux.yml`), which running apps check once it is published.
-3. Try the draft's files, then publish it: `gh release edit v<version> --repo qtr-ai/qtr-mac --draft=false`.
+3. Try the draft's files, then publish it: `gh release edit v<version> --repo qtr-ai/qtr-desktop --draft=false`.
 
 `npm run dist` makes an unsigned arm64 build for local testing (it can't auto-update).

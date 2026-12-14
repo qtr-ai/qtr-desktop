@@ -12,7 +12,7 @@ if ! security find-identity -v -p codesigning | grep -q "Developer ID Applicatio
   exit 1
 fi
 VERSION="$(node -p "require('./package.json').version")"
-if gh release view "v$VERSION" --repo qtr-ai/qtr-mac >/dev/null 2>&1; then
+if gh release view "v$VERSION" --repo qtr-ai/qtr-desktop >/dev/null 2>&1; then
   echo "v$VERSION is already released. Bump \"version\" in package.json first." >&2
   exit 1
 fi
@@ -37,6 +37,6 @@ if ! grep -q "^version: $VERSION$" dist/latest-linux.yml; then
   exit 1
 fi
 # A draft: neither the running apps' updaters nor the download links see it until it is published on GitHub
-# (gh release edit "v$VERSION" --repo qtr-ai/qtr-mac --draft=false), so a bad build reaches no one until it's been tried.
-gh release create "v$VERSION" --repo qtr-ai/qtr-mac --draft --title "$VERSION" --notes "QTR $VERSION" \
+# (gh release edit "v$VERSION" --repo qtr-ai/qtr-desktop --draft=false), so a bad build reaches no one until it's been tried.
+gh release create "v$VERSION" --repo qtr-ai/qtr-desktop --draft --title "$VERSION" --notes "QTR $VERSION" \
   dist/*.dmg dist/*.zip dist/*.exe dist/*.AppImage dist/*.deb dist/*.blockmap dist/latest-mac.yml dist/latest.yml dist/latest-linux.yml
