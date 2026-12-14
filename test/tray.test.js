@@ -14,9 +14,15 @@ test("the title shows the next item and when it starts", () => {
 test("the title skips what has ended and untimed tasks, and clips long names", () => {
   const ended = item({ id: "a", startsAt: "2026-12-04T08:00:00Z", endsAt: "2026-12-04T08:30:00Z" });
   const untimed = item({ id: "b", kind: "task", startsAt: null, endsAt: null });
-  const long = item({ id: "c", title: "Quarterly planning with the whole design team", startsAt: "2026-12-04T11:00:00Z" });
-  assert.equal(trayTitle({ items: [ended, untimed, long], recording: false, hidden: false }, NOW), "Quarterly planning with… • in 2 hr");
+  const long = item({ id: "c", title: "Quarterly planning with the whole design team", startsAt: "2026-12-04T09:30:00Z" });
+  assert.equal(trayTitle({ items: [ended, untimed, long], recording: false, hidden: false }, NOW), "Quarterly planning with… • in 30 min");
   assert.equal(trayTitle({ items: [ended, untimed], recording: false, hidden: false }, NOW), "");
+});
+
+test("only the logo shows until an hour before the next item", () => {
+  assert.equal(trayTitle({ items: [item({ startsAt: "2026-12-04T13:00:00Z", endsAt: "2026-12-04T13:30:00Z" })], recording: false, hidden: false }, NOW), "");
+  assert.equal(trayTitle({ items: [item({ startsAt: "2026-12-04T10:01:00Z" })], recording: false, hidden: false }, NOW), "");
+  assert.equal(trayTitle({ items: [item({ startsAt: "2026-12-04T10:00:00Z" })], recording: false, hidden: false }, NOW), "Standup • in 1 hr");
 });
 
 test("hiding the next item clears the title; recording always shows", () => {
