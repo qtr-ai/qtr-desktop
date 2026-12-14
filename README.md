@@ -21,7 +21,7 @@ The menu bar shows the QTR mark with the next item ("Standup • in 1 hr"), and 
 
 ## Windows
 
-`npm run dist:win` builds an unsigned x64 installer, `dist/QTR-<version>-win-x64.exe`, on a Mac or on Windows (electron-builder fetches NSIS; no Wine). It installs per user, updates through `latest.yml` on the same GitHub release (`npm run release` builds and attaches both), and has no code-signing certificate yet, so SmartScreen warns on first run. The window keeps Windows' own title bar (`window.qtrDesktop.titleBar` is `"native"`, so the web app adds no inset); the tray shows `build/icon.png`; meeting notes hear the call through loopback audio with no picker. Closing the window quits the app. Not yet run on a real Windows machine.
+`npm run dist:win` builds an unsigned x64 installer, `dist/QTR-<version>-win-x64.exe`, on a Mac or on Windows (electron-builder fetches NSIS; no Wine). It installs per user, updates through `latest.yml` on the same GitHub release (`npm run release` builds and attaches both), and has no code-signing certificate yet, so SmartScreen warns on first run. The window keeps Windows' own title bar, with the menu hidden until Alt is pressed; `window.qtrDesktop.titleBar` is `"inset"` there too, so the web app lays the desk out as on the Mac (its toolbar in the strip along the top); the tray shows `build/icon.png`; meeting notes hear the call through loopback audio with no picker. Closing the window quits the app. Not yet run on a real Windows machine.
 
 ## QTR Dev
 

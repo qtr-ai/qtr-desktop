@@ -98,8 +98,9 @@ const createWindow = () => {
     minHeight: 600,
     title: APP_NAME,
     backgroundColor: "#2b2c22",
-    // The inset title bar and traffic lights are the Mac's; Windows keeps its own title bar and buttons.
-    ...(process.platform === "darwin" ? { titleBarStyle: "hiddenInset", trafficLightPosition: { x: 18, y: 16 } } : {}),
+    // The inset title bar and traffic lights are the Mac's; Windows and Linux keep their own title bar and buttons, and
+    // their menu out of the way until Alt is pressed (the Mac's lives in the screen's menu bar).
+    ...(process.platform === "darwin" ? { titleBarStyle: "hiddenInset", trafficLightPosition: { x: 18, y: 16 } } : { autoHideMenuBar: true }),
     show: false,
     webPreferences: {
       contextIsolation: true,
