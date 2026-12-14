@@ -55,6 +55,25 @@ const trayTitle = ({ items, recording, hidden }, now) => {
 
 const plain = title => title.replace(/\u001b\[\d+m/g, "");
 
+const BAR_SCALE = 2;
+const BAR_GAP_PX = 6;
+
+// Two bitmaps (BGRA, `width` by `height` pixels) side by side, `gap` pixels apart, each centered vertically.
+const composeBitmaps = (left, right, gap) => {
+  const width = left.width + gap + right.width;
+  const height = Math.max(left.height, right.height);
+  const data = Buffer.alloc(width * height * 4);
+  const paste = (bitmap, x0) => {
+    const y0 = Math.floor((height - bitmap.height) / 2);
+    for (let y = 0; y < bitmap.height; y++) {
+      bitmap.data.copy(data, ((y0 + y) * width + x0) * 4, y * bitmap.width * 4, (y + 1) * bitmap.width * 4);
+    }
+  };
+  paste(left, 0);
+  paste(right, left.width + gap);
+  return { width, height, data };
+};
+
 const inOrder = items => [...items].sort((a, b) => (Number.isFinite(startOf(a)) ? startOf(a) : -Infinity) - (Number.isFinite(startOf(b)) ? startOf(b) : -Infinity));
 
 const trayMenu = ({ items, recording, hidden, notetaker }, act, iconFor = () => undefined) => {
@@ -103,6 +122,45 @@ const setupTray = ({ Tray, Menu, nativeImage, iconPath, platform, readHidden, wr
     }
     return icons[item.kind];
   };
+  // The menu bar shows the logo, and while the title names the next item, the logo and that item's glyph side by
+  // side (one template image, so the menu bar tints both). A glyph that is in colour, like a Google or Outlook
+  // logo, can't be tinted: the bar takes the plain mark for its kind instead.
+  const bitmapOf = img => {
+    const size = img.getSize(BAR_SCALE);
+    const width = Math.round(size.width * BAR_SCALE);
+    const height = Math.round(size.height * BAR_SCALE);
+    const data = img.toBitmap({ scaleFactor: BAR_SCALE });
+    return data.length === width * height * 4 ? { width, height, data } : null;
+  };
+  const withGlyph = glyph => {
+    try {
+      const left = bitmapOf(image);
+      const right = bitmapOf(glyph);
+      if (!left || !right) return null;
+      const out = composeBitmaps(left, right, BAR_GAP_PX);
+      const composed = nativeImage.createFromBitmap(out.data, { width: out.width, height: out.height, scaleFactor: BAR_SCALE });
+      composed.setTemplateImage(true);
+      return composed;
+    } catch {
+      return null;
+    }
+  };
+  const bars = new Map();
+  let shown = "logo";
+  const showBar = title => {
+    const next = title && !state.recording ? nextItem(state.items, now()) : null;
+    const own = !!(next && next.icon && next.iconTemplate);
+    const glyph = next ? (own ? iconFor(next) : icons[next.kind]) : null;
+    const key = glyph ? (own ? `p:${next.icon}` : `k:${next.kind}`) : "logo";
+    if (key === shown) return;
+    shown = key;
+    if (key === "logo") return tray.setImage(image);
+    if (!bars.has(key)) {
+      if (bars.size >= 16) bars.clear();
+      bars.set(key, withGlyph(glyph));
+    }
+    tray.setImage(bars.get(key) ?? image);
+  };
   const toggleHidden = () => {
     state.hidden = !state.hidden;
     writeHidden(state.hidden);
@@ -118,7 +176,10 @@ const setupTray = ({ Tray, Menu, nativeImage, iconPath, platform, readHidden, wr
   const render = () => {
     announce();
     const title = trayTitle(state, now());
-    if (platform === "darwin") tray.setTitle(title);
+    if (platform === "darwin") {
+      tray.setTitle(title);
+      showBar(title);
+    }
     tray.setToolTip(plain(title) || "QTR");
     tray.setContextMenu(Menu.buildFromTemplate(trayMenu(state, { ...act, toggleHidden }, iconFor)));
   };
@@ -142,4 +203,4 @@ const setupTray = ({ Tray, Menu, nativeImage, iconPath, platform, readHidden, wr
   };
 };
 
-module.exports = { cleanAgenda, nextItem, startingNow, startKey, whenLabel, trayTitle, trayMenu, setupTray };
+module.exports = { composeBitmaps, cleanAgenda, nextItem, startingNow, startKey, whenLabel, trayTitle, trayMenu, setupTray };

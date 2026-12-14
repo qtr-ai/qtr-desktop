@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("path");
-const { cleanAgenda, trayMenu, trayTitle, setupTray } = require("../tray");
+const { composeBitmaps, cleanAgenda, trayMenu, trayTitle, setupTray } = require("../tray");
 
 const NOW = Date.parse("2026-12-04T09:00:00Z");
 const item = over => ({ id: "t1", kind: "event", title: "Standup", time: "10:00", startsAt: "2026-12-04T10:00:00Z", endsAt: "2026-12-04T10:30:00Z", ...over });
@@ -67,6 +67,7 @@ test("setupTray draws a template icon on a Mac and keeps the hidden choice", () 
   let template = false;
   class Tray {
     setTitle(t) { calls.title.push(t); }
+    setImage() {}
     setToolTip() {}
     setContextMenu() {}
     destroy() {}
@@ -108,7 +109,7 @@ test("only events with a join link count as starting, from a minute before to fi
 test("a joinable event starting asks once, and not while recording or with the notetaker off", () => {
   const started = [];
   let at = Date.parse("2026-12-04T08:59:30Z");
-  class Tray { setTitle() {} setToolTip() {} setContextMenu() {} destroy() {} }
+  class Tray { setTitle() {} setImage() {} setToolTip() {} setContextMenu() {} destroy() {} }
   const image = { setTemplateImage() {}, resize: () => image };
   const tray = setupTray({
     Tray, Menu: { buildFromTemplate: t => t }, nativeImage: { createFromPath: () => image }, iconPath: "trayTemplate.png", platform: "darwin",
@@ -152,7 +153,7 @@ test("the menu shows the page's icon for an item, and the kind's own icon when t
   const pageImage = { setTemplateImage: on => { pageImage.template = on; }, isEmpty: () => false, page: true };
   const menus = [];
   const tray = setupTray({
-    Tray: class { setTitle() {} setToolTip() {} setContextMenu() {} destroy() {} },
+    Tray: class { setTitle() {} setImage() {} setToolTip() {} setContextMenu() {} destroy() {} },
     Menu: { buildFromTemplate: t => { menus.push(t); return t; } },
     nativeImage: {
       createFromPath: () => kindIcon,
@@ -170,4 +171,105 @@ test("the menu shows the page's icon for an item, and the kind's own icon when t
   tray.setAgenda({ items: [item({ id: "g", kind: "routine", title: "gym", icon: PNG, iconTemplate: true })] });
   assert.equal(made.length, 1);
   tray.destroy();
+});
+
+test("two bitmaps are put side by side with a gap, each centered vertically", () => {
+  const bitmap = (width, height, byte) => ({ width, height, data: Buffer.alloc(width * height * 4, byte) });
+  const out = composeBitmaps(bitmap(4, 4, 1), bitmap(2, 2, 2), 3);
+  assert.equal(out.width, 4 + 3 + 2);
+  assert.equal(out.height, 4);
+  assert.equal(out.data.length, out.width * out.height * 4);
+  const pixel = (x, y) => out.data[(y * out.width + x) * 4];
+  assert.equal(pixel(0, 0), 1);
+  assert.equal(pixel(3, 3), 1);
+  assert.equal(pixel(4, 1), 0);
+  assert.equal(pixel(6, 1), 0);
+  assert.equal(pixel(7, 0), 0);
+  assert.equal(pixel(7, 1), 2);
+  assert.equal(pixel(8, 2), 2);
+  assert.equal(pixel(7, 3), 0);
+});
+
+// A fake image with a 2x bitmap of w by h points, every byte `byte`.
+const bitmapImage = (w, h, byte) => {
+  const img = {
+    byte, template: false,
+    setTemplateImage: on => { img.template = on; }, resize: () => img, isEmpty: () => false,
+    getSize: () => ({ width: w, height: h }), toBitmap: () => Buffer.alloc(w * 2 * h * 2 * 4, byte),
+  };
+  return img;
+};
+
+// The first byte of the pixel at (x, y) of a composed image.
+const pixelOf = (img, x, y) => img.data[(y * img.opts.width + x) * 4];
+
+const barRig = (over = {}) => {
+  const bars = [];
+  const logo = bitmapImage(18, 18, 1);
+  const kindIcon = bitmapImage(16, 16, 2);
+  const pageImage = bitmapImage(16, 16, 3);
+  const composed = [];
+  const tray = setupTray({
+    Tray: class { setTitle() {} setImage(i) { bars.push(i); } setToolTip() {} setContextMenu() {} destroy() {} },
+    Menu: { buildFromTemplate: t => t },
+    nativeImage: {
+      createFromPath: p => (path.basename(p) === "trayTemplate.png" ? logo : kindIcon),
+      createFromBuffer: () => pageImage,
+      createFromBitmap: (data, opts) => { const img = bitmapImage(opts.width / opts.scaleFactor, opts.height / opts.scaleFactor, data[0]); img.opts = opts; img.data = data; composed.push(img); return img; },
+    },
+    iconPath: "trayTemplate.png", platform: "darwin", readHidden: () => false, writeHidden() {},
+    act: { open() {}, notetaker() {}, show() {}, quit() {} }, now: () => NOW, ...over,
+  });
+  return { tray, bars, composed, logo, kindIcon, pageImage };
+};
+
+test("while the title names the next item, the menu bar shows the logo and that item's glyph, and the logo again after", () => {
+  const { tray, bars, composed, logo } = barRig();
+  const gym = { id: "g", kind: "routine", title: "gym", time: "9:20", startsAt: "2026-12-04T09:20:00Z", endsAt: "2026-12-04T10:00:00Z", icon: PNG, iconTemplate: true };
+  tray.setAgenda({ items: [gym] });
+  assert.equal(bars.length, 1);
+  assert.equal(composed.length, 1);
+  assert.equal(bars[0], composed[0]);
+  assert.equal(composed[0].template, true);
+  assert.deepEqual([composed[0].opts.width, composed[0].opts.height, composed[0].opts.scaleFactor], [36 + 6 + 32, 36, 2]);
+  assert.equal(composed[0].data[0], 1);
+  assert.equal(pixelOf(composed[0], 4, 4), 1, "the logo comes first");
+  assert.equal(pixelOf(composed[0], 36 + 6 + 4, 2 + 4), 3, "then the item's own glyph, centered a point below the top");
+  assert.equal(pixelOf(composed[0], 36 + 2, 18), 0, "with a gap between");
+  tray.setAgenda({ items: [gym] });
+  assert.equal(bars.length, 1, "the same glyph does not redraw the bar");
+  tray.setAgenda({ items: [{ ...gym, startsAt: "2026-12-04T11:30:00Z", endsAt: "2026-12-04T12:00:00Z" }] });
+  assert.equal(bars.at(-1), logo, "more than an hour away: only the logo");
+  tray.destroy();
+});
+
+test("a glyph in colour is not tinted by the menu bar, so the bar takes the plain mark for the kind", () => {
+  const { tray, bars, composed, kindIcon } = barRig();
+  tray.setAgenda({ items: [item({ icon: PNG, iconTemplate: false, startsAt: "2026-12-04T09:30:00Z" })] });
+  assert.equal(composed.length, 1);
+  assert.equal(pixelOf(composed[0], 36 + 6 + 4, 2 + 4), kindIcon.byte, "the glyph is the kind's own mark, not the page's colour picture");
+  assert.equal(composed[0].template, true);
+  assert.equal(bars[0], composed[0]);
+  tray.destroy();
+});
+
+test("the bar keeps just the logo while recording, when the next item is hidden, and when the glyph can't be drawn", () => {
+  const rig = barRig();
+  const soon = item({ startsAt: "2026-12-04T09:30:00Z" });
+  rig.tray.setRecording(true);
+  rig.tray.setAgenda({ items: [soon] });
+  assert.equal(rig.bars.length, 0);
+  rig.tray.destroy();
+
+  let hidden = true;
+  const h = barRig({ readHidden: () => hidden });
+  h.tray.setAgenda({ items: [soon] });
+  assert.equal(h.bars.length, 0);
+  h.tray.destroy();
+
+  const broken = barRig({ nativeImage: { createFromPath: () => ({ setTemplateImage() {}, resize() { return this; }, isEmpty: () => false }), createFromBuffer: () => null } });
+  broken.tray.setAgenda({ items: [soon] });
+  assert.equal(broken.bars.length, 1);
+  assert.equal(typeof broken.bars[0].setTemplateImage, "function", "falls back to the logo, never throws");
+  broken.tray.destroy();
 });
