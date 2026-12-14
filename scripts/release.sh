@@ -36,5 +36,7 @@ if ! grep -q "^version: $VERSION$" dist/latest-linux.yml; then
   echo "dist/latest-linux.yml is missing or not for $VERSION; running Linux apps would not see this update." >&2
   exit 1
 fi
-gh release create "v$VERSION" --repo qtr-ai/qtr-mac --title "$VERSION" --notes "QTR $VERSION" \
+# A draft: neither the running apps' updaters nor the download links see it until it is published on GitHub
+# (gh release edit "v$VERSION" --repo qtr-ai/qtr-mac --draft=false), so a bad build reaches no one until it's been tried.
+gh release create "v$VERSION" --repo qtr-ai/qtr-mac --draft --title "$VERSION" --notes "QTR $VERSION" \
   dist/*.dmg dist/*.zip dist/*.exe dist/*.AppImage dist/*.deb dist/*.blockmap dist/latest-mac.yml dist/latest.yml dist/latest-linux.yml
