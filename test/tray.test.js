@@ -50,7 +50,7 @@ test("the menu lists today's items in time order, each with its kind's icon, the
     item({ id: "t4", kind: "task", title: "Call the bank", time: "09:30", startsAt: "2026-12-04T09:30:00Z", endsAt: null }),
   ];
   const icons = { event: "E", task: "T", routine: "R" };
-  const menu = trayMenu({ items, recording: false, hidden: false, notetaker: true }, act, icons);
+  const menu = trayMenu({ items, recording: false, hidden: false, notetaker: true }, act, i => icons[i.kind]);
   assert.deepEqual(menu.map(m => m.label ?? "—"), ["Send the deck", "09:30   Call the bank", "10:00   Standup", "18:00   Gym", "—", "Start Notetaker", "Open QTR", "Hide next item", "—", "Quit QTR"]);
   assert.deepEqual(menu.slice(0, 4).map(m => m.icon), ["T", "T", "E", "R"]);
   assert.equal(menu.some(m => m.label === "Events" || m.label === "Tasks" || m.label === "Routines"), false);
@@ -126,5 +126,48 @@ test("a joinable event starting asks once, and not while recording or with the n
   at += 60_000;
   tray.setAgenda({ items: [item({ id: "e2", joinable: true, startsAt: "2026-12-04T09:00:30Z" })], notetaker: false });
   assert.deepEqual(started, ["e1"]);
+  tray.destroy();
+});
+
+const PNG = "data:image/png;base64,iVBORw0KGgo=";
+
+test("an item's icon from the page is kept only when it is a small PNG", () => {
+  const [kept, link, svg, huge] = cleanAgenda([
+    item({ id: "a", icon: PNG, iconTemplate: true }),
+    item({ id: "b", icon: "https://example.com/x.png" }),
+    item({ id: "c", icon: "data:image/svg+xml;base64,PHN2Zz4=" }),
+    item({ id: "d", icon: "data:image/png;base64," + "A".repeat(100_001) }),
+  ]);
+  assert.equal(kept.icon, PNG);
+  assert.equal(kept.iconTemplate, true);
+  assert.equal(link.icon, undefined);
+  assert.equal(svg.icon, undefined);
+  assert.equal(huge.icon, undefined);
+  assert.equal(cleanAgenda([item({ icon: PNG })])[0].iconTemplate, false);
+});
+
+test("the menu shows the page's icon for an item, and the kind's own icon when there is none", () => {
+  const made = [];
+  const kindIcon = { setTemplateImage() {}, resize: () => kindIcon, isEmpty: () => false, kind: true };
+  const pageImage = { setTemplateImage: on => { pageImage.template = on; }, isEmpty: () => false, page: true };
+  const menus = [];
+  const tray = setupTray({
+    Tray: class { setTitle() {} setToolTip() {} setContextMenu() {} destroy() {} },
+    Menu: { buildFromTemplate: t => { menus.push(t); return t; } },
+    nativeImage: {
+      createFromPath: () => kindIcon,
+      createFromBuffer: (buf, opts) => { made.push(opts); return pageImage; },
+    },
+    iconPath: "trayTemplate.png", platform: "darwin", readHidden: () => false, writeHidden() {},
+    act: { open() {}, notetaker() {}, show() {}, quit() {} }, now: () => NOW,
+  });
+  tray.setAgenda({ items: [item({ id: "g", kind: "routine", title: "gym", icon: PNG, iconTemplate: true }), item({ id: "t", kind: "task", title: "Send the deck", startsAt: null, endsAt: null })] });
+  const rows = menus.at(-1).slice(0, 2);
+  assert.equal(rows.find(r => /gym/.test(r.label)).icon, pageImage);
+  assert.equal(rows.find(r => /Send the deck/.test(r.label)).icon, kindIcon);
+  assert.deepEqual(made, [{ scaleFactor: 2 }]);
+  assert.equal(pageImage.template, true);
+  tray.setAgenda({ items: [item({ id: "g", kind: "routine", title: "gym", icon: PNG, iconTemplate: true })] });
+  assert.equal(made.length, 1);
   tray.destroy();
 });
