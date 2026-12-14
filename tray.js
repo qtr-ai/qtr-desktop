@@ -4,6 +4,7 @@ const MAX_ITEMS = 20;
 const TICK_MS = 30_000;
 const START_EARLY_MS = 60_000;
 const START_LATE_MS = 5 * 60_000;
+const TITLE_AHEAD_MS = 60 * 60_000;
 const RED_DOT = "\u001b[31m●\u001b[0m";
 const KINDS = [["event", "Events"], ["task", "Tasks"], ["routine", "Routines"]];
 
@@ -43,7 +44,7 @@ const trayTitle = ({ items, recording, hidden }, now) => {
   if (recording) return `${RED_DOT} Recording`;
   if (hidden) return "";
   const next = nextItem(items, now);
-  return next ? `${clip(next.title, TITLE_CHARS)} • ${whenLabel(next, now)}` : "";
+  return next && startOf(next) - now <= TITLE_AHEAD_MS ? `${clip(next.title, TITLE_CHARS)} • ${whenLabel(next, now)}` : "";
 };
 
 const plain = title => title.replace(/\u001b\[\d+m/g, "");
