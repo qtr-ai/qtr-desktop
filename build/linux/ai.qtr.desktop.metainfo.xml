@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>ai.qtr.desktop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <name>QTR</name>
+  <summary>A desk for a beautiful quarter</summary>
+  <developer id="ai.qtr">
+    <name>QTR</name>
+  </developer>
+  <developer_name>QTR</developer_name>
+  <description>
+    <p>QTR is a planner built around working backwards: goals for the quarter, a plan for each week, then the day's tasks. This is QTR as a desktop app.</p>
+  </description>
+  <launchable type="desktop-id">qtr.desktop</launchable>
+  <icon type="stock">qtr</icon>
+  <url type="homepage">https://qtr.ai</url>
+  <url type="contact">mailto:support@qtr.ai</url>
+  <provides>
+    <binary>qtr</binary>
+  </provides>
+  <categories>
+    <category>Office</category>
+  </categories>
+  <content_rating type="oars-1.1" />
+</component>
