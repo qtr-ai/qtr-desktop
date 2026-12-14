@@ -1,3 +1,5 @@
+const path = require("path");
+
 const TITLE_CHARS = 24;
 const ROW_CHARS = 40;
 const MAX_ITEMS = 20;
@@ -6,7 +8,7 @@ const START_EARLY_MS = 60_000;
 const START_LATE_MS = 5 * 60_000;
 const TITLE_AHEAD_MS = 60 * 60_000;
 const RED_DOT = "\u001b[31m●\u001b[0m";
-const KINDS = [["event", "Events"], ["task", "Tasks"], ["routine", "Routines"]];
+const KINDS = ["event", "task", "routine"];
 
 const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
 const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
@@ -16,7 +18,7 @@ const cleanAgenda = raw =>
   (Array.isArray(raw) ? raw : []).slice(0, MAX_ITEMS).flatMap(item => {
     const id = text(item?.id, 100);
     const title = text(item?.title, 200);
-    const kind = KINDS.some(([k]) => k === item?.kind) ? item.kind : null;
+    const kind = KINDS.includes(item?.kind) ? item.kind : null;
     if (!id || !title || !kind) return [];
     return [{ id, kind, title, time: text(item.time, 20) || null, startsAt: instant(item.startsAt), endsAt: instant(item.endsAt), joinable: kind === "event" && item.joinable === true }];
   });
@@ -49,15 +51,14 @@ const trayTitle = ({ items, recording, hidden }, now) => {
 
 const plain = title => title.replace(/\u001b\[\d+m/g, "");
 
-const trayMenu = ({ items, recording, hidden, notetaker }, act) => {
-  const rows = KINDS.flatMap(([kind, heading]) => {
-    const mine = items.filter(i => i.kind === kind);
-    if (!mine.length) return [];
-    return [
-      { label: heading, enabled: false },
-      ...mine.map(i => ({ label: i.time ? `${i.time}   ${clip(i.title, ROW_CHARS)}` : clip(i.title, ROW_CHARS), click: () => act.open(i.id) })),
-    ];
-  });
+const inOrder = items => [...items].sort((a, b) => (Number.isFinite(startOf(a)) ? startOf(a) : -Infinity) - (Number.isFinite(startOf(b)) ? startOf(b) : -Infinity));
+
+const trayMenu = ({ items, recording, hidden, notetaker }, act, icons = {}) => {
+  const rows = inOrder(items).map(i => ({
+    label: i.time ? `${i.time}   ${clip(i.title, ROW_CHARS)}` : clip(i.title, ROW_CHARS),
+    ...(icons[i.kind] ? { icon: icons[i.kind] } : {}),
+    click: () => act.open(i.id),
+  }));
   return [
     ...(rows.length ? rows : [{ label: "Nothing else today", enabled: false }]),
     { type: "separator" },
@@ -75,6 +76,11 @@ const setupTray = ({ Tray, Menu, nativeImage, iconPath, platform, readHidden, wr
   const image = nativeImage.createFromPath(iconPath);
   if (platform === "darwin") image.setTemplateImage(true);
   const tray = new Tray(platform === "darwin" ? image : image.resize({ width: 16, height: 16 }));
+  const icons = Object.fromEntries(KINDS.map(kind => {
+    const icon = nativeImage.createFromPath(path.join(path.dirname(iconPath), `${kind}Template.png`));
+    if (platform === "darwin") icon.setTemplateImage(true);
+    return [kind, icon];
+  }));
   const toggleHidden = () => {
     state.hidden = !state.hidden;
     writeHidden(state.hidden);
@@ -92,7 +98,7 @@ const setupTray = ({ Tray, Menu, nativeImage, iconPath, platform, readHidden, wr
     const title = trayTitle(state, now());
     if (platform === "darwin") tray.setTitle(title);
     tray.setToolTip(plain(title) || "QTR");
-    tray.setContextMenu(Menu.buildFromTemplate(trayMenu(state, { ...act, toggleHidden })));
+    tray.setContextMenu(Menu.buildFromTemplate(trayMenu(state, { ...act, toggleHidden }, icons)));
   };
   render();
   const timer = setInterval(render, TICK_MS);

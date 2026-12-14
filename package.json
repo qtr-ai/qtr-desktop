@@ -32,6 +32,12 @@
       "tray.js",
       "build/trayTemplate.png",
       "build/trayTemplate@2x.png",
+      "build/eventTemplate.png",
+      "build/eventTemplate@2x.png",
+      "build/taskTemplate.png",
+      "build/taskTemplate@2x.png",
+      "build/routineTemplate.png",
+      "build/routineTemplate@2x.png",
       "build/icon.png",
       "package.json"
     ],
