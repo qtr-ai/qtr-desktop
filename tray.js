@@ -12,6 +12,9 @@ const KINDS = ["event", "task", "routine"];
 
 const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
 const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+const PNG_URL = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/;
+const MAX_ICON_CHARS = 100_000;
+const pageIcon = value => (typeof value === "string" && value.length <= MAX_ICON_CHARS && PNG_URL.test(value) ? value : null);
 const instant = value => (typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : null);
 
 const cleanAgenda = raw =>
@@ -20,7 +23,8 @@ const cleanAgenda = raw =>
     const title = text(item?.title, 200);
     const kind = KINDS.includes(item?.kind) ? item.kind : null;
     if (!id || !title || !kind) return [];
-    return [{ id, kind, title, time: text(item.time, 20) || null, startsAt: instant(item.startsAt), endsAt: instant(item.endsAt), joinable: kind === "event" && item.joinable === true }];
+    const icon = pageIcon(item.icon);
+    return [{ id, kind, title, time: text(item.time, 20) || null, startsAt: instant(item.startsAt), endsAt: instant(item.endsAt), joinable: kind === "event" && item.joinable === true, ...(icon ? { icon, iconTemplate: item.iconTemplate === true } : {}) }];
   });
 
 const startOf = item => (item.startsAt ? Date.parse(item.startsAt) : Number.NaN);
@@ -53,12 +57,15 @@ const plain = title => title.replace(/\u001b\[\d+m/g, "");
 
 const inOrder = items => [...items].sort((a, b) => (Number.isFinite(startOf(a)) ? startOf(a) : -Infinity) - (Number.isFinite(startOf(b)) ? startOf(b) : -Infinity));
 
-const trayMenu = ({ items, recording, hidden, notetaker }, act, icons = {}) => {
-  const rows = inOrder(items).map(i => ({
-    label: i.time ? `${i.time}   ${clip(i.title, ROW_CHARS)}` : clip(i.title, ROW_CHARS),
-    ...(icons[i.kind] ? { icon: icons[i.kind] } : {}),
-    click: () => act.open(i.id),
-  }));
+const trayMenu = ({ items, recording, hidden, notetaker }, act, iconFor = () => undefined) => {
+  const rows = inOrder(items).map(i => {
+    const icon = iconFor(i);
+    return {
+      label: i.time ? `${i.time}   ${clip(i.title, ROW_CHARS)}` : clip(i.title, ROW_CHARS),
+      ...(icon ? { icon } : {}),
+      click: () => act.open(i.id),
+    };
+  });
   return [
     ...(rows.length ? rows : [{ label: "Nothing else today", enabled: false }]),
     { type: "separator" },
@@ -81,6 +88,21 @@ const setupTray = ({ Tray, Menu, nativeImage, iconPath, platform, readHidden, wr
     if (platform === "darwin") icon.setTemplateImage(true);
     return [kind, icon];
   }));
+  const drawn = new Map();
+  const iconFor = item => {
+    if (item.icon) {
+      const key = `${item.iconTemplate ? "t" : "c"}:${item.icon}`;
+      if (!drawn.has(key)) {
+        if (drawn.size >= 64) drawn.clear();
+        const image = nativeImage.createFromBuffer(Buffer.from(item.icon.slice(item.icon.indexOf(",") + 1), "base64"), { scaleFactor: 2 });
+        if (platform === "darwin" && item.iconTemplate) image.setTemplateImage(true);
+        drawn.set(key, image.isEmpty() ? null : image);
+      }
+      const image = drawn.get(key);
+      if (image) return image;
+    }
+    return icons[item.kind];
+  };
   const toggleHidden = () => {
     state.hidden = !state.hidden;
     writeHidden(state.hidden);
@@ -98,7 +120,7 @@ const setupTray = ({ Tray, Menu, nativeImage, iconPath, platform, readHidden, wr
     const title = trayTitle(state, now());
     if (platform === "darwin") tray.setTitle(title);
     tray.setToolTip(plain(title) || "QTR");
-    tray.setContextMenu(Menu.buildFromTemplate(trayMenu(state, { ...act, toggleHidden }, icons)));
+    tray.setContextMenu(Menu.buildFromTemplate(trayMenu(state, { ...act, toggleHidden }, iconFor)));
   };
   render();
   const timer = setInterval(render, TICK_MS);

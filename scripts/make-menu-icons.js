@@ -38,7 +38,7 @@ const arrow = [arrowTip, [arrowBase[0] + radial[0] * 2.4, arrowBase[1] + radial[
 
 const SHAPES = {
   event: p => Math.min(roundRect(2.25, 3, 13.75, 13.75, 2, p), segment([2.25, 6.5], [13.75, 6.5], p), segment([5.5, 1.75], [5.5, 4.25], p), segment([10.5, 1.75], [10.5, 4.25], p)) <= STROKE / 2,
-  task: p => roundRect(3, 3, 13, 13, 2.5, p) <= STROKE / 2,
+  task: p => Math.abs(Math.hypot(p[0] - 8, p[1] - 8) - 5.6) <= STROKE / 2,
   routine: p => arc([8, 8], 5, -60, 238, p) <= STROKE / 2 || inTriangle(arrow, p),
 };
 
