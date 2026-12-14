@@ -4,6 +4,7 @@
   "version": "0.4.2",
   "description": "QTR, a desk for a beautiful quarter, as a desktop app",
   "homepage": "https://qtr.ai",
+  "license": "Proprietary",
   "desktopName": "qtr.desktop",
   "main": "main.js",
   "private": true,
@@ -63,7 +64,7 @@
         }
       ],
       "category": "Office",
-      "icon": "build/icon.png",
+      "icon": "build/icons",
       "executableName": "qtr",
       "syncDesktopName": true,
       "synopsis": "A desk for a beautiful quarter",
@@ -71,7 +72,10 @@
       "artifactName": "QTR-${version}-linux-x64.${ext}"
     },
     "deb": {
-      "packageName": "qtr"
+      "packageName": "qtr",
+      "fpm": [
+        "build/linux/ai.qtr.desktop.metainfo.xml=/usr/share/metainfo/ai.qtr.desktop.metainfo.xml"
+      ]
     },
     "nsis": {
       "oneClick": true,
