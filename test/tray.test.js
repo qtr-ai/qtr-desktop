@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const path = require("path");
 const { cleanAgenda, trayMenu, trayTitle, setupTray } = require("../tray");
 
 const NOW = Date.parse("2026-12-04T09:00:00Z");
@@ -39,13 +40,21 @@ test("the agenda from the page is cleaned before use", () => {
   assert.equal(cleanAgenda(Array.from({ length: 50 }, (_, n) => item({ id: `t${n}` }))).length, 20);
 });
 
-test("the menu groups today's items, then the notetaker, QTR, hiding and quitting", () => {
+test("the menu lists today's items in time order, each with its kind's icon, then the notetaker, QTR, hiding and quitting", () => {
   const opened = [];
   const act = { open: id => opened.push(id), notetaker() {}, show() {}, toggleHidden() {}, quit() {} };
-  const items = [item(), item({ id: "t2", kind: "task", title: "Send the deck", time: null }), item({ id: "t3", kind: "routine", title: "Gym", time: "18:00" })];
-  const menu = trayMenu({ items, recording: false, hidden: false, notetaker: true }, act);
-  assert.deepEqual(menu.map(m => m.label ?? "—"), ["Events", "10:00   Standup", "Tasks", "Send the deck", "Routines", "18:00   Gym", "—", "Start Notetaker", "Open QTR", "Hide next item", "—", "Quit QTR"]);
-  menu[1].click();
+  const items = [
+    item({ id: "t3", kind: "routine", title: "Gym", time: "18:00", startsAt: "2026-12-04T18:00:00Z", endsAt: "2026-12-04T19:00:00Z" }),
+    item(),
+    item({ id: "t2", kind: "task", title: "Send the deck", time: null, startsAt: null, endsAt: null }),
+    item({ id: "t4", kind: "task", title: "Call the bank", time: "09:30", startsAt: "2026-12-04T09:30:00Z", endsAt: null }),
+  ];
+  const icons = { event: "E", task: "T", routine: "R" };
+  const menu = trayMenu({ items, recording: false, hidden: false, notetaker: true }, act, icons);
+  assert.deepEqual(menu.map(m => m.label ?? "—"), ["Send the deck", "09:30   Call the bank", "10:00   Standup", "18:00   Gym", "—", "Start Notetaker", "Open QTR", "Hide next item", "—", "Quit QTR"]);
+  assert.deepEqual(menu.slice(0, 4).map(m => m.icon), ["T", "T", "E", "R"]);
+  assert.equal(menu.some(m => m.label === "Events" || m.label === "Tasks" || m.label === "Routines"), false);
+  menu[2].click();
   assert.deepEqual(opened, ["t1"]);
   assert.equal(trayMenu({ items: [], recording: true, hidden: true }, act)[0].label, "Nothing else today");
   assert.equal(trayMenu({ items: [], recording: true, hidden: true, notetaker: false }, act).some(m => m.label === "Open Notetaker"), true);
@@ -54,6 +63,7 @@ test("the menu groups today's items, then the notetaker, QTR, hiding and quittin
 
 test("setupTray draws a template icon on a Mac and keeps the hidden choice", () => {
   const calls = { title: [], saved: [] };
+  const loaded = [];
   let template = false;
   class Tray {
     setTitle(t) { calls.title.push(t); }
@@ -66,7 +76,7 @@ test("setupTray draws a template icon on a Mac and keeps the hidden choice", () 
   const tray = setupTray({
     Tray,
     Menu: { buildFromTemplate: t => { menus.push(t); return t; } },
-    nativeImage: { createFromPath: () => image },
+    nativeImage: { createFromPath: p => { loaded.push(path.basename(p)); return image; } },
     iconPath: "trayTemplate.png",
     platform: "darwin",
     readHidden: () => false,
@@ -76,6 +86,8 @@ test("setupTray draws a template icon on a Mac and keeps the hidden choice", () 
   });
   tray.setAgenda({ items: [item()], notetaker: true });
   assert.equal(template, true);
+  assert.deepEqual(loaded.slice(1).sort(), ["eventTemplate.png", "routineTemplate.png", "taskTemplate.png"]);
+  assert.equal(menus.at(-1)[0].icon, image);
   assert.equal(calls.title.at(-1), "Standup • in 1 hr");
   menus.at(-1).find(m => m.label === "Hide next item").click();
   assert.deepEqual(calls.saved, [true]);
