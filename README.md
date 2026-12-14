@@ -58,7 +58,8 @@ quits without opening a window; an older ShipIt is treated as stuck and ignored.
 
 To release:
 1. Bump `version` in package.json.
-2. `npm run release` — reads the App Store Connect key from `~/.secrets` (override with `QTR_ASC_KEY_JSON` / `QTR_ASC_P8`), builds arm64 + x64, signs with the Developer ID Application certificate in the keychain, notarizes, and
-   publishes the release with `latest-mac.yml`, which running apps check.
+2. `npm run release` — reads the App Store Connect key from `~/.secrets` (override with `QTR_ASC_KEY_JSON` / `QTR_ASC_P8`), builds arm64 + x64, signs with the Developer ID Application certificate in the keychain, notarizes, builds the Windows and Linux packages, and
+   makes a **draft** release with them and the feeds (`latest-mac.yml`, `latest.yml`, `latest-linux.yml`), which running apps check once it is published.
+3. Try the draft's files, then publish it: `gh release edit v<version> --repo qtr-ai/qtr-mac --draft=false`.
 
 `npm run dist` makes an unsigned arm64 build for local testing (it can't auto-update).
