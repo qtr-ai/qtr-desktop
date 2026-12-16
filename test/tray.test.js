@@ -51,14 +51,14 @@ test("the menu lists today's items in time order, each with its kind's icon, the
   ];
   const icons = { event: "E", task: "T", routine: "R" };
   const menu = trayMenu({ items, recording: false, hidden: false, notetaker: true }, act, i => icons[i.kind]);
-  assert.deepEqual(menu.map(m => m.label ?? "—"), ["Send the deck", "09:30   Call the bank", "10:00   Standup", "18:00   Gym", "—", "Start Notetaker", "Open QTR", "Hide next item", "—", "Quit QTR"]);
+  assert.deepEqual(menu.map(m => m.label ?? "—"), ["Send the deck", "09:30   Call the bank", "10:00   Standup", "18:00   Gym", "—", "Record a meeting", "Open QTR", "Hide next item", "—", "Quit QTR"]);
   assert.deepEqual(menu.slice(0, 4).map(m => m.icon), ["T", "T", "E", "R"]);
   assert.equal(menu.some(m => m.label === "Events" || m.label === "Tasks" || m.label === "Routines"), false);
   menu[2].click();
   assert.deepEqual(opened, ["t1"]);
   assert.equal(trayMenu({ items: [], recording: true, hidden: true }, act)[0].label, "Nothing else today");
   assert.equal(trayMenu({ items: [], recording: true, hidden: true, notetaker: false }, act).some(m => m.label === "Open Notetaker"), true);
-  assert.equal(trayMenu({ items, recording: false, hidden: false, notetaker: false }, act).some(m => /Notetaker/.test(m.label ?? "")), false);
+  assert.equal(trayMenu({ items, recording: false, hidden: false, notetaker: false }, act).some(m => /Notetaker|Record a meeting/.test(m.label ?? "")), false);
 });
 
 test("setupTray draws a template icon on a Mac and keeps the hidden choice", () => {
