@@ -88,7 +88,7 @@ const trayMenu = ({ items, recording, hidden, notetaker }, act, iconFor = () => 
   return [
     ...(rows.length ? rows : [{ label: "Nothing else today", enabled: false }]),
     { type: "separator" },
-    ...(notetaker || recording ? [{ label: recording ? "Open Notetaker" : "Start Notetaker", click: act.notetaker }] : []),
+    ...(notetaker || recording ? [{ label: recording ? "Open Notetaker" : "Record a meeting", click: act.notetaker }] : []),
     { label: "Open QTR", click: act.show },
     { label: "Hide next item", type: "checkbox", checked: hidden, click: act.toggleHidden },
     { type: "separator" },
