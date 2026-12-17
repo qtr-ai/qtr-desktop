@@ -68,8 +68,9 @@ const setupUpdates = (windowGetter, options = {}) => {
 
   ipcMain.on("qtr:web-update-ready", (_event, info) => {
     const build = info?.build;
-    if (typeof build !== "string" || !build || build === state.web) return;
-    update({ web: build });
+    const note = typeof info?.note === "string" && info.note.trim() ? info.note.trim() : null;
+    if (typeof build !== "string" || !build || (build === state.web && note === (state.webNote ?? null))) return;
+    update({ web: build, webNote: note });
   });
   ipcMain.on("qtr:prompt-quiet", (_event, quiet) => {
     if (typeof quiet === "boolean") update({ quiet });
@@ -78,7 +79,7 @@ const setupUpdates = (windowGetter, options = {}) => {
     if (typeof result?.build === "string") lastWebBuild = result.build;
     const waiting = webCheck;
     webCheck = null;
-    if (typeof result?.newer === "string" && result.newer) state = { ...state, web: result.newer };
+    if (typeof result?.newer === "string" && result.newer && result.newer !== state.web) state = { ...state, web: result.newer, webNote: null };
     if (waiting) waiting.resolve();
     else maybePrompt();
   });
@@ -99,7 +100,7 @@ const setFocused = focused => update({ focused });
 
 // A reload loads the newest build, and the page reports quiet again once it mounts.
 const pageReloading = () => {
-  state = { ...state, web: null, quiet: true };
+  state = { ...state, web: null, webNote: null, quiet: true };
 };
 
 const askPageToCheck = () => new Promise(resolve => {

@@ -36,7 +36,9 @@ QTR Dev is a second app for trying unreleased web builds. It sits beside QTR: it
 ## Updates
 
 A web deploy reaches Mac users on their next load, and now the app tells them. The page checks for a newer build and,
-when one is out, QTR shows a standard Mac alert: "QTR has been updated" with Reload / Later / What's New. It only appears
+when one is out, QTR shows a standard Mac alert: "QTR has been updated" with Reload / Later / What's New. When the page
+sends a release note with the build (`webUpdateReady({ build, note })`), the alert names it: "Meeting notes for everyone
+(+ 7 other updates). Reload to get the latest." Without one it says "Reload to get the latest. It takes a second." It only appears
 while the window is focused and the page is quiet (nothing being typed, no dialog open). Later hides it for 4 hours, or
 until a newer build; What's New opens https://qtr.ai/releasenotes and the alert returns when you come back to the window.
 Reload asks the page to reload, and the page waits for any unsaved note or desk change first. This relies on the page
