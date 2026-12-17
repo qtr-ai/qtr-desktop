@@ -13,7 +13,7 @@ function promptKey(s) {
 
 function promptFor(s) {
   if (s.shell) return { kind: "shell", version: s.shell };
-  if (s.web) return { kind: "web", build: s.web };
+  if (s.web) return s.webNote ? { kind: "web", build: s.web, note: s.webNote } : { kind: "web", build: s.web };
   return null;
 }
 
@@ -42,7 +42,7 @@ function alertFor(prompt) {
   }
   return {
     message: "QTR has been updated",
-    detail: "Reload to get the latest. It takes a second.",
+    detail: prompt.note ? `${prompt.note}. Reload to get the latest.` : "Reload to get the latest. It takes a second.",
     buttons: ["Reload", "Later", "What's New"],
     defaultId: 0,
     cancelId: 1,

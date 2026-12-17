@@ -62,6 +62,21 @@ test("alertFor gives the exact web copy", () => {
   });
 });
 
+test("a pending web build carries its release note", () => {
+  assert.deepStrictEqual(nextPrompt(ready({ web: "abc1234", webNote: "Meeting notes for everyone (+ 7 other updates)" }), T0), {
+    kind: "web",
+    build: "abc1234",
+    note: "Meeting notes for everyone (+ 7 other updates)",
+  });
+});
+
+test("alertFor names the biggest update when the web build has a note", () => {
+  const alert = alertFor({ kind: "web", build: "abc1234", note: "Meeting notes for everyone (+ 7 other updates)" });
+  assert.strictEqual(alert.message, "QTR has been updated");
+  assert.strictEqual(alert.detail, "Meeting notes for everyone (+ 7 other updates). Reload to get the latest.");
+  assert.deepStrictEqual(alert.buttons, ["Reload", "Later", "What's New"]);
+});
+
 test("alertFor gives the exact shell copy", () => {
   assert.deepStrictEqual(alertFor({ kind: "shell", version: "0.2.2" }), {
     message: "A new version of QTR is ready",
