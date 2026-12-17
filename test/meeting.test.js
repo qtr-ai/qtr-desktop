@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { displayStreams, systemAudioMode } = require("../meeting");
+const { displayStreams, findMeetingWindow, screenAccess, systemAudioMode } = require("../meeting");
 
 const app = url => url.startsWith("https://app.qtr.ai");
 const frame = { url: "https://app.qtr.ai/" };
@@ -34,4 +34,41 @@ test("other pages, requests without audio, and Macs that can't hear the call are
   assert.deepEqual(await ask({ request: { securityOrigin: "https://evil.example" } }), {});
   assert.deepEqual(await ask({ request: { audioRequested: false } }), {});
   assert.deepEqual(await ask({ mode: null }), {});
+});
+
+test("a video-only request from QTR gets the meeting window picked just before, once", async () => {
+  const zoom = { id: "window:42:0", name: "Zoom Meeting" };
+  let picked = zoom;
+  const takeWindow = () => { const w = picked; picked = null; return w; };
+  assert.deepEqual(await ask({ takeWindow, request: { audioRequested: false, videoRequested: true } }), { video: zoom });
+  assert.deepEqual(await ask({ takeWindow, request: { audioRequested: false, videoRequested: true } }), {});
+  picked = zoom;
+  assert.deepEqual(await ask({ takeWindow, request: { audioRequested: false, videoRequested: true, securityOrigin: "https://evil.example" } }), {});
+  assert.deepEqual(await ask({ takeWindow, mode: null, request: { audioRequested: false, videoRequested: true } }), { video: zoom });
+});
+
+const win = name => ({ id: `window:${name.length}:0`, name });
+
+test("finds the call window of Zoom, Teams or Meet, and nothing else", () => {
+  assert.equal(findMeetingWindow([win("Slack"), win("Zoom Workplace"), win("Zoom Meeting")])?.name, "Zoom Meeting");
+  assert.equal(findMeetingWindow([win("Zoom Webinar")])?.name, "Zoom Webinar");
+  assert.equal(findMeetingWindow([win("Chat | Priya | Microsoft Teams"), win("Calendar | Microsoft Teams"), win("Weekly sync | Microsoft Teams")])?.name, "Weekly sync | Microsoft Teams");
+  assert.equal(findMeetingWindow([win("Sharing control bar | Microsoft Teams"), win("Meeting compact view | Microsoft Teams")]), null);
+  assert.equal(findMeetingWindow([win("Meet - abc-defg-hij - Google Chrome")])?.name, "Meet - abc-defg-hij - Google Chrome");
+  assert.equal(findMeetingWindow([win("Meet \u2013 Launch review - Microsoft Edge")])?.name, "Meet \u2013 Launch review - Microsoft Edge");
+  assert.equal(findMeetingWindow([win("Inbox - Gmail - Google Chrome"), win("Meetup notes - Notion"), win("QTR"), win(""), { id: "x", name: null }]), null);
+});
+
+test("prefers the window named after the meeting's calendar event, as new Teams names it", () => {
+  const sources = [win("Zoom Meeting"), win("Sprint Review | Contoso | kay@contoso.com")];
+  assert.equal(findMeetingWindow(sources, "Sprint Review")?.name, "Sprint Review | Contoso | kay@contoso.com");
+  assert.equal(findMeetingWindow(sources, "Standup")?.name, "Zoom Meeting");
+  assert.equal(findMeetingWindow(sources, "Sp")?.name, "Zoom Meeting");
+});
+
+test("a Mac needs Screen Recording allowed; Windows needs nothing", () => {
+  assert.equal(screenAccess("darwin", "granted"), "open");
+  assert.equal(screenAccess("darwin", "not-determined"), "blocked");
+  assert.equal(screenAccess("darwin", "denied"), "blocked");
+  assert.equal(screenAccess("win32", "granted"), "open");
 });
