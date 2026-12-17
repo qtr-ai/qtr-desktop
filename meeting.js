@@ -46,4 +46,29 @@ const findMeetingWindow = (sources, title) => {
 
 const screenAccess = (platform, status) => (platform === "darwin" && status !== "granted" ? "blocked" : "open");
 
-module.exports = { systemAudioMode, displayStreams, findMeetingWindow, screenAccess };
+const NO_THUMBNAILS = { width: 0, height: 0 };
+
+const createWindowPicker = ({ platform, accessStatus, getSources, now = Date.now, ttlMs = 10_000 }) => {
+  let picked = null;
+  return {
+    find: async title => {
+      const status = platform === "darwin" ? accessStatus() : "granted";
+      if (screenAccess(platform, status) === "blocked") {
+        if (status === "not-determined") await getSources({ types: ["window"], thumbnailSize: NO_THUMBNAILS }).catch(() => []);
+        return { blocked: "permission" };
+      }
+      const sources = await getSources({ types: ["window"], thumbnailSize: NO_THUMBNAILS, fetchWindowIcons: false }).catch(() => []);
+      const found = findMeetingWindow(sources, title);
+      if (!found) return null;
+      picked = { source: found, at: now() };
+      return { id: found.id, name: found.name };
+    },
+    take: () => {
+      const source = picked && now() - picked.at < ttlMs ? picked.source : null;
+      picked = null;
+      return source;
+    },
+  };
+};
+
+module.exports = { systemAudioMode, displayStreams, findMeetingWindow, screenAccess, createWindowPicker };

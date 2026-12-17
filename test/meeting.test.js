@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { displayStreams, findMeetingWindow, screenAccess, systemAudioMode } = require("../meeting");
+const { createWindowPicker, displayStreams, findMeetingWindow, screenAccess, systemAudioMode } = require("../meeting");
 
 const app = url => url.startsWith("https://app.qtr.ai");
 const frame = { url: "https://app.qtr.ai/" };
@@ -71,4 +71,32 @@ test("a Mac needs Screen Recording allowed; Windows needs nothing", () => {
   assert.equal(screenAccess("darwin", "not-determined"), "blocked");
   assert.equal(screenAccess("darwin", "denied"), "blocked");
   assert.equal(screenAccess("win32", "granted"), "open");
+});
+
+test("the picker finds the call window, keeps it for 10 seconds for the next capture, and hands it over once", async () => {
+  let clock = 1000;
+  const asked = [];
+  const picker = createWindowPicker({ platform: "win32", accessStatus: () => "denied", getSources: async o => { asked.push(o); return [win("Slack"), win("Zoom Meeting")]; }, now: () => clock });
+  assert.deepEqual(await picker.find(null), { id: win("Zoom Meeting").id, name: "Zoom Meeting" });
+  assert.deepEqual(asked[0], { types: ["window"], thumbnailSize: { width: 0, height: 0 }, fetchWindowIcons: false });
+  assert.equal(picker.take()?.name, "Zoom Meeting");
+  assert.equal(picker.take(), null);
+  await picker.find(null);
+  clock += 11_000;
+  assert.equal(picker.take(), null);
+});
+
+test("on a Mac without Screen Recording the picker says so, and asks macOS once when it never asked", async () => {
+  const asked = [];
+  const getSources = async o => { asked.push(o); return [win("Zoom Meeting")]; };
+  assert.deepEqual(await createWindowPicker({ platform: "darwin", accessStatus: () => "not-determined", getSources }).find(null), { blocked: "permission" });
+  assert.equal(asked.length, 1);
+  assert.deepEqual(await createWindowPicker({ platform: "darwin", accessStatus: () => "denied", getSources }).find(null), { blocked: "permission" });
+  assert.equal(asked.length, 1);
+  assert.equal((await createWindowPicker({ platform: "darwin", accessStatus: () => "granted", getSources }).find(null))?.name, "Zoom Meeting");
+});
+
+test("the picker answers nothing when there is no call window or listing fails", async () => {
+  assert.equal(await createWindowPicker({ platform: "win32", getSources: async () => [win("Slack")] }).find(null), null);
+  assert.equal(await createWindowPicker({ platform: "win32", getSources: async () => { throw new Error("no"); } }).find(null), null);
 });
