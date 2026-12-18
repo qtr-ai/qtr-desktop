@@ -17,6 +17,11 @@ const MAX_ICON_CHARS = 100_000;
 const pageIcon = value => (typeof value === "string" && value.length <= MAX_ICON_CHARS && PNG_URL.test(value) ? value : null);
 const instant = value => (typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : null);
 
+const cleanNotice = raw => {
+  const notice = { title: text(raw?.title, 120), body: text(raw?.body, 200), action: text(raw?.action, 40) };
+  return notice.title ? notice : null;
+};
+
 const cleanAgenda = raw =>
   (Array.isArray(raw) ? raw : []).slice(0, MAX_ITEMS).flatMap(item => {
     const id = text(item?.id, 100);
@@ -203,4 +208,4 @@ const setupTray = ({ Tray, Menu, nativeImage, iconPath, platform, readHidden, wr
   };
 };
 
-module.exports = { composeBitmaps, cleanAgenda, nextItem, startingNow, startKey, whenLabel, trayTitle, trayMenu, setupTray };
+module.exports = { composeBitmaps, cleanAgenda, cleanNotice, nextItem, startingNow, startKey, whenLabel, trayTitle, trayMenu, setupTray };

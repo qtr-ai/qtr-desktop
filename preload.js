@@ -45,5 +45,6 @@ contextBridge.exposeInMainWorld("qtrDesktop", {
       openScreenSettings: () => ipcRenderer.invoke("qtr:open-screen-settings"),
     }
     : {}),
+  tourNotice: notice => ipcRenderer.send("qtr:tour-notice", notice),
   tray: { setAgenda: agenda => ipcRenderer.send("qtr:tray-agenda", agenda) },
 });

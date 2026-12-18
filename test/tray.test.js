@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("path");
-const { composeBitmaps, cleanAgenda, trayMenu, trayTitle, setupTray } = require("../tray");
+const { composeBitmaps, cleanAgenda, cleanNotice, trayMenu, trayTitle, setupTray } = require("../tray");
 
 const NOW = Date.parse("2026-12-04T09:00:00Z");
 const item = over => ({ id: "t1", kind: "event", title: "Standup", time: "10:00", startsAt: "2026-12-04T10:00:00Z", endsAt: "2026-12-04T10:30:00Z", ...over });
@@ -272,4 +272,11 @@ test("the bar keeps just the logo while recording, when the next item is hidden,
   assert.equal(broken.bars.length, 1);
   assert.equal(typeof broken.bars[0].setTemplateImage, "function", "falls back to the logo, never throws");
   broken.tray.destroy();
+});
+
+test("a tour notice keeps short plain text and needs a title", () => {
+  assert.deepEqual(cleanNotice({ title: " Launch sync is starting ", body: "Record it with QTR?", action: "Record" }), { title: "Launch sync is starting", body: "Record it with QTR?", action: "Record" });
+  assert.deepEqual(cleanNotice({ title: "x".repeat(500), body: 4, action: null }), { title: "x".repeat(120), body: "", action: "" });
+  assert.equal(cleanNotice({ body: "no title" }), null);
+  assert.equal(cleanNotice(null), null);
 });
