@@ -7,7 +7,7 @@ const { RELEASE_NOTES_URL } = require("./promptState");
 const { flavorOf, SERVERS, serverOrigin, readServer, writeServer, signInUrl } = require("./flavor");
 const { decidePermission } = require("./microphone");
 const { createWindowPicker, displayStreams, systemAudioMode } = require("./meeting");
-const { setupTray } = require("./tray");
+const { cleanNotice, setupTray } = require("./tray");
 
 const FLAVOR = flavorOf({ pkg: require("./package.json"), env: process.env, packaged: app.isPackaged });
 const IS_DEV = FLAVOR === "dev";
@@ -302,6 +302,17 @@ ipcMain.on("qtr:tray-agenda", (event, agenda) => {
 ipcMain.on("qtr:meeting-recording", (event, on) => {
   if (!isAppUrl(event.senderFrame?.url ?? "")) return;
   setRecording(!!on);
+});
+
+let tourNote = null;
+ipcMain.on("qtr:tour-notice", (event, raw) => {
+  const notice = cleanNotice(raw);
+  if (!isAppUrl(event.senderFrame?.url ?? "") || !notice || !Notification.isSupported()) return;
+  tourNote = new Notification({ title: notice.title, body: notice.body, ...(notice.action ? { actions: [{ type: "button", text: notice.action }] } : {}) });
+  const go = () => trayAction({ type: "tour" });
+  tourNote.on("click", go);
+  tourNote.on("action", go);
+  tourNote.show();
 });
 
 const windowPicker = createWindowPicker({
