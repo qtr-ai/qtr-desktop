@@ -6,7 +6,7 @@ const { setupUpdates, setFocused, pageReloading, checkForUpdatesNow, isInstallin
 const { RELEASE_NOTES_URL } = require("./promptState");
 const { flavorOf, SERVERS, serverOrigin, readServer, writeServer, signInUrl } = require("./flavor");
 const { decidePermission } = require("./microphone");
-const { displayStreams, systemAudioMode } = require("./meeting");
+const { createWindowPicker, displayStreams, systemAudioMode } = require("./meeting");
 const { setupTray } = require("./tray");
 
 const FLAVOR = flavorOf({ pkg: require("./package.json"), env: process.env, packaged: app.isPackaged });
@@ -33,6 +33,7 @@ const AUTH_HOSTS = [/^accounts\.google\.com$/, /^apis\.google\.com$/, /\.firebas
 const PROTOCOL = IS_DEV ? "qtr-dev" : "qtr";
 const SYSTEM_AUDIO = systemAudioMode(process.platform, process.getSystemVersion());
 const SIGN_IN_TTL_MS = 10 * 60 * 1000;
+const SCREEN_SETTINGS_URL = "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
 
 const stateFile = () => path.join(app.getPath("userData"), "window-state.json");
 const readState = () => {
@@ -303,6 +304,19 @@ ipcMain.on("qtr:meeting-recording", (event, on) => {
   setRecording(!!on);
 });
 
+const windowPicker = createWindowPicker({
+  platform: process.platform,
+  accessStatus: () => systemPreferences.getMediaAccessStatus("screen"),
+  getSources: options => desktopCapturer.getSources(options),
+});
+
+ipcMain.handle("qtr:meeting-window", (event, hint) => (isAppUrl(event.senderFrame?.url ?? "") ? windowPicker.find(hint?.title) : null));
+
+ipcMain.handle("qtr:open-screen-settings", event => {
+  if (!isAppUrl(event.senderFrame?.url ?? "") || process.platform !== "darwin") return;
+  return shell.openExternal(SCREEN_SETTINGS_URL);
+});
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -327,7 +341,7 @@ if (!app.requestSingleInstanceLock()) {
         .then(callback, () => callback(false));
     });
     session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
-      displayStreams({ request, isAppUrl, mode: SYSTEM_AUDIO, getSources: options => desktopCapturer.getSources(options) })
+      displayStreams({ request, isAppUrl, mode: SYSTEM_AUDIO, getSources: options => desktopCapturer.getSources(options), takeWindow: windowPicker.take })
         .then(callback, () => callback({}));
     });
     // A packaged app gets its icon from icon.icns; running from source would otherwise show Electron's.
